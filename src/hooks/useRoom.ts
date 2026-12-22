@@ -9,6 +9,7 @@ import { Host } from '../net/host'
 import type { Handlers, Link } from '../net/link'
 import { PeerLink } from '../net/peerLink'
 import type { ClientMessage, RoomInfo, SeatInfo, ServerMessage } from '../net/protocol'
+import { newId } from '../table/codes'
 import type { RoomSnapshot } from '../table/room'
 import { clear, load, save } from './useGame'
 
@@ -22,13 +23,11 @@ interface Stored {
   role: Role
 }
 
-/** A random id this browser keeps, so a reload or a dropped connection finds its seat again. */
+/** A random id this browser keeps, so a reload or a dropped connection finds its seat again. Whoever has it can take that seat, so only the table is told. */
 function playerId(): string {
   const stored = load<string>(PLAYER_KEY)
   if (stored) return stored
-  const bytes = new Uint8Array(12)
-  crypto.getRandomValues(bytes)
-  const id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  const id = newId()
   save(PLAYER_KEY, id)
   return id
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { isHidden } from '../engine/view'
-import type { Clock, RoomSnapshot } from '../table/room'
+import { LOBBY_GRACE, type Clock, type RoomSnapshot } from '../table/room'
 import { fakeNetwork, flush } from '../test/fakeBroker'
+import { fakeClock } from '../test/fakeClock'
 import { Host } from './host'
 import type { Handlers } from './link'
 import { PeerLink } from './peerLink'
@@ -60,7 +61,7 @@ describe('a table in the host’s browser', () => {
     expect(host.code).toBe('ABCD')
     expect(net.registry.has('pung-ABCD')).toBe(true)
     expect(hostBox.room()!.you.seat).toBe(0)
-    expect(hostBox.room()!.host).toBe('h')
+    expect(hostBox.room()!.host).toBe(hostBox.room()!.you.id)
 
     const guestBox = box()
     const guest = new PeerLink(
@@ -150,6 +151,63 @@ describe('a table in the host’s browser', () => {
     expect(snap).toBeNull()
     expect(net.registry.has('pung-ABCD')).toBe(false)
     back.close()
+  })
+
+  it('does not let a guest take another player’s seat with the id they can see', async () => {
+    const net = fakeNetwork()
+    const host = new Host({
+      me: { id: 'h', name: 'Host' },
+      rules: RULES,
+      factory: net.factory,
+      clock: stillClock(),
+      codes: () => 'ABCD',
+      handlers: box().handlers,
+    })
+    await host.start()
+    const guest = async (id: string) => {
+      const b = box()
+      const link = new PeerLink('ABCD', { ...b.handlers, onOpen: () => link.send({ type: 'join', id, name: 'Guest', code: 'ABCD' }) }, net.factory, 0)
+      await flush()
+      return { ...b, link }
+    }
+    const ann = await guest('ann')
+    const bob = await guest('bob')
+    host.send({ type: 'start' })
+    await flush()
+    const seat = bob.room()!.seats[1]
+    const thief = await guest(seat.kind === 'human' ? seat.id : '')
+    expect(ann.last('error')).toBeNull()
+    expect(thief.room()!.you.seat).not.toBe(1)
+    expect(thief.state()!.players[1].concealed.every(isHidden)).toBe(true)
+    for (const g of [ann, bob, thief]) g.link.close()
+    host.close()
+  })
+
+  it('lets go of people who left the lobby, and stops looking once closed', async () => {
+    const net = fakeNetwork()
+    const { clock, tick, pending } = fakeClock()
+    const hostBox = box()
+    const host = new Host({
+      me: { id: 'h', name: 'Host' },
+      rules: RULES,
+      factory: net.factory,
+      clock,
+      codes: () => 'ABCD',
+      handlers: hostBox.handlers,
+    })
+    await host.start()
+    const guestBox = box()
+    const guest = new PeerLink('ABCD', { ...guestBox.handlers, onOpen: () => guest.send({ type: 'join', id: 'g', name: 'Ann', code: 'ABCD' }) }, net.factory, 0)
+    await flush()
+    guest.close()
+    await flush()
+    tick(LOBBY_GRACE - 1)
+    expect(hostBox.room()!.seats[1]).toMatchObject({ kind: 'human', connected: false })
+    tick(LOBBY_GRACE)
+    expect(hostBox.room()!.seats[1]).toEqual({ kind: 'open' })
+    expect(hostBox.room()!.you.seat).toBe(0)
+    host.close()
+    expect(pending()).toBe(0)
   })
 
   it('takes another code when the first is already in use', async () => {

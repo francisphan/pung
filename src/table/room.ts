@@ -11,6 +11,7 @@ import { viewFor } from '../engine/view'
 import { BOT_NAMES } from '../names'
 import type { RoomInfo, RoomStatus, SeatInfo, ServerMessage, TableAction } from '../net/protocol'
 import { BOT_DELAY } from '../pace'
+import { newId } from './codes'
 
 export interface Clock {
   now(): number
@@ -42,7 +43,10 @@ export interface RoomSnapshot {
 export class RoomError extends Error {}
 
 export interface Member {
+  /** What the player's browser reconnects with. Whoever sends it gets the seat, so it never goes to anyone else. */
   id: string
+  /** What everyone at the table knows them by. */
+  publicId: string
   name: string
   seat: Seat | null
   connected: boolean
@@ -98,7 +102,8 @@ export class Room {
     r.seats = structuredClone(snap.seats)
     r.game = structuredClone(snap.game)
     const now = clock.now()
-    for (const m of snap.members) r.members.set(m.id, { ...m, connected: false, lastSeen: now })
+    // A table saved by an older version of the page has no public ids.
+    for (const m of snap.members) r.members.set(m.id, { ...m, publicId: m.publicId ?? newId(), connected: false, lastSeen: now })
     return r
   }
 
@@ -127,7 +132,7 @@ export class Room {
     } else {
       const seat = this.status === 'lobby' ? (this.freeSeat('open') ?? this.freeSeat('bot')) : this.freeSeat('bot')
       if (this.status !== 'lobby' && seat === null) throw new RoomError('The table is full')
-      m = { id, name, seat: null, connected: true, lastSeen: now }
+      m = { id, publicId: newId(), name, seat: null, connected: true, lastSeen: now }
       this.members.set(id, m)
       if (seat !== null) this.seatMember(m, seat)
       if (!this.members.has(this.host)) this.host = id
@@ -205,10 +210,11 @@ export class Room {
     this.sync()
   }
 
-  /** Deal the first hand. Members still waiting get seats first; empty seats get bots. */
+  /** Deal the first hand. Members still waiting get seats first, unless they have gone away; empty seats get bots. */
   start(id: string): void {
     this.requireHost(id)
     this.requireLobby()
+    for (const m of [...this.members.values()]) if (m.seat === null && !m.connected) this.leave(m.id)
     for (const m of this.members.values()) {
       if (m.seat !== null) continue
       const seat = this.freeSeat('open') ?? this.freeSeat('bot')
@@ -256,19 +262,21 @@ export class Room {
 
   info(forId: string): RoomInfo {
     const you = this.members.get(forId)
+    const controller = this.controller()
+    const publicId = (id: string) => this.members.get(id)?.publicId ?? ''
     return {
       code: this.code,
       status: this.status,
-      host: this.host,
+      host: publicId(this.host),
       rules: this.rules,
       seats: this.seats.map((slot): SeatInfo => {
         if (slot.kind !== 'human') return slot
         const m = this.members.get(slot.id)
-        return { kind: 'human', id: slot.id, name: m?.name ?? '?', connected: m?.connected ?? false }
+        return { kind: 'human', id: publicId(slot.id), name: m?.name ?? '?', connected: m?.connected ?? false }
       }),
-      waiting: [...this.members.values()].filter((m) => m.seat === null).map((m) => ({ id: m.id, name: m.name })),
-      you: { id: forId, seat: you?.seat ?? null },
-      controller: this.controller(),
+      waiting: [...this.members.values()].filter((m) => m.seat === null).map((m) => ({ id: m.publicId, name: m.name })),
+      you: { id: publicId(forId), seat: you?.seat ?? null },
+      controller: controller === null ? null : publicId(controller),
     }
   }
 

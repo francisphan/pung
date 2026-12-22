@@ -22,6 +22,9 @@ export interface HostOptions {
   pause?: number
 }
 
+/** How often to look for people who left the lobby. */
+const SWEEP_EVERY = 15_000
+
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /**
@@ -36,6 +39,7 @@ export class Host implements Link {
   private broker: Broker | null = null
   private ready = false
   private done = false
+  private stopSweep: (() => void) | null = null
   private byLink = new Map<DataLink, string>()
   private byId = new Map<string, DataLink>()
 
@@ -97,6 +101,13 @@ export class Host implements Link {
       this.room = room
       room.join(this.o.me.id, this.o.me.name)
     }
+    const sweep = () => {
+      this.stopSweep = clock.after(SWEEP_EVERY, () => {
+        this.room?.tidy()
+        sweep()
+      })
+    }
+    sweep()
     this.o.handlers.onOpen()
   }
 
@@ -117,6 +128,8 @@ export class Host implements Link {
   close(): void {
     this.done = true
     this.ready = false
+    this.stopSweep?.()
+    this.stopSweep = null
     this.room?.close()
     this.broker?.destroy()
     this.broker = null
