@@ -132,8 +132,9 @@ export default function Scoring() {
         <h3>Counting faan</h3>
         <p>
           A winning hand is worth <Term id="faan">faan</Term>. Look at the hand, find every pattern it
-          shows, and add them up. Payment doubles with each faan, which is why a seven-faan hand is a big
-          deal and a one-faan hand is pocket change. The exact payment table varies, so we stop at counting.
+          shows, and add them up. Payment doubles with each faan up to four and climbs more slowly after that,
+          so a seven-faan hand is a big deal and a one-faan hand is pocket change. The exact
+          payment table varies, so we stop at counting.
         </p>
 
         <h3>The common patterns</h3>
@@ -201,8 +202,9 @@ export default function Scoring() {
 
         <h3>Flowers and seasons</h3>
         <p>
-          Each flower or season you set aside is worth one faan at many tables, and the one matching your
-          seat number is worth more. They are left out of the exercise here to keep the counting clean.
+          In this game a flower or season matching your seat number is worth one faan, all four flowers or all
+          four seasons are worth two more, and a hand with none at all is worth one. Other tables
+          count them differently. The exercise here leaves them out to keep the counting clean.
         </p>
       </div>
 

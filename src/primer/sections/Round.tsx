@@ -68,9 +68,9 @@ export default function Round() {
 
         <h3>Ending the hand</h3>
         <p>
-          Someone <Term id="win">wins</Term>, or the wall runs out and nobody scores. If the dealer won, the
-          dealer deals again. Otherwise the deal passes to the right and everyone’s seat wind shifts. A full
-          game is four rounds, at least sixteen hands.
+          Someone <Term id="win">wins</Term>, or the wall runs out and nobody scores. If the dealer won, or
+          nobody did, the dealer deals again. Otherwise the deal passes to the right and everyone’s seat wind
+          shifts. A full game is four rounds, at least sixteen hands.
         </p>
       </div>
 

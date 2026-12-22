@@ -30,7 +30,7 @@ export const GLOSSARY: Term[] = [
     chinese: '花',
     say: 'faa',
     short: 'Eight bonus tiles. They never sit in your hand: set one aside when you draw it and take a replacement.',
-    long: 'There is one of each flower (plum, orchid, chrysanthemum, bamboo) and one of each season. In Hong Kong play each one you collect is worth a little, and your own seat’s number is worth more. Riichi sets usually leave them out.',
+    long: 'There is one of each flower (plum, orchid, chrysanthemum, bamboo) and one of each season. In this game one with your own seat’s number is worth a faan when you win, all four flowers or all four seasons are worth two more, and having none at all is worth one. Many tables count them differently. Riichi sets usually leave them out.',
   },
   {
     id: 'chow',
@@ -106,7 +106,7 @@ export const GLOSSARY: Term[] = [
     chinese: '門風',
     say: 'mun fung',
     short: 'The wind of your seat for this hand: East, South, West or North. A pung of it scores.',
-    long: 'The dealer is East. Going to the right, the next players are South, West and North. Seats move after each hand unless the dealer wins.',
+    long: 'The dealer is East. Going to the right, the next players are South, West and North. Seats move after each hand unless the dealer wins or the wall runs out.',
   },
   {
     id: 'prevailing-wind',
@@ -121,8 +121,8 @@ export const GLOSSARY: Term[] = [
     term: 'Dealer',
     chinese: '莊',
     say: 'zong',
-    short: 'The East seat. Deals, plays first, and stays dealer after winning.',
-    long: 'In Hong Kong play the dealer pays and receives double, which is why winning as East matters more.',
+    short: 'The East seat. Deals, plays first, and stays dealer after winning or a drawn hand.',
+    long: 'At some tables the dealer pays and receives double, but not in this game: East’s wins and losses are settled like anyone else’s.',
   },
   {
     id: 'win',
@@ -138,7 +138,7 @@ export const GLOSSARY: Term[] = [
     chinese: '自摸',
     say: 'zi mo',
     short: 'Winning on a tile you drew from the wall yourself. Worth an extra faan.',
-    long: 'When you self-draw, all three other players pay you. When you win on a discard, only the player who threw it pays, at most tables.',
+    long: 'When you self-draw, all three other players pay you. When you win on a discard, in this game the player who threw it pays in full and the other two pay half. At some tables only the thrower pays.',
   },
   {
     id: 'ready',
@@ -159,7 +159,7 @@ export const GLOSSARY: Term[] = [
     term: 'Faan',
     chinese: '番',
     say: 'faan',
-    short: 'The Hong Kong scoring unit. Each pattern in a hand adds faan, and payment doubles with every one.',
+    short: 'The Hong Kong scoring unit. Each pattern in a hand adds faan, and the more faan, the bigger the payment.',
     long: 'Hands need a minimum number of faan to be declared, three at most tables, and are capped at a limit, usually thirteen. Riichi and Chinese Official mahjong count points differently.',
   },
   {
