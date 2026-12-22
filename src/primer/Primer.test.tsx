@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import Primer from './Primer'
+import { TERM_BY_ID } from './data/glossary'
 
 describe('Primer', () => {
   it('shows the tiles lesson and answers its quiz', async () => {
@@ -31,6 +32,16 @@ describe('Primer', () => {
     expect(screen.getByText(/Step 1 of/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText(/Step 2 of/)).toBeInTheDocument()
+  })
+
+  it('says who deals next, what flowers score and who pays as the game does', () => {
+    const { unmount } = render(<Primer lesson="round" />)
+    expect(screen.getByText(/If the dealer won, or nobody did, the dealer deals again/)).toBeInTheDocument()
+    unmount()
+    render(<Primer lesson="scoring" />)
+    expect(screen.getByText(/matching your seat number is worth one faan/)).toBeInTheDocument()
+    expect(TERM_BY_ID['dealer'].long).toMatch(/not in this game/)
+    expect(TERM_BY_ID['self-draw'].long).toMatch(/the other two pay half/)
   })
 
   it('checks a faan count', async () => {

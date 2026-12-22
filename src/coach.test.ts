@@ -24,6 +24,16 @@ function playUntil(s: GameState, stop: (s: GameState) => boolean, limit = 4000):
   return s
 }
 
+describe('the welcome lesson', () => {
+  it('promises a faan only for a flower that matches your seat', () => {
+    const s = newGame(TUTORIAL_RULES, TUTORIAL_SEED)
+    expect(s.players[ME].flowers).toEqual(['S1'])
+    const text = LESSONS.find((l) => l.id === 'welcome')!.body(s, ME, SOLO).join(' ')
+    expect(text).not.toMatch(/each one is worth a faan/)
+    expect(text).toMatch(/numbered 1, for East, is worth a faan/)
+  })
+})
+
 describe('guide', () => {
   it('points at a tile to throw on your turn and says why', () => {
     const s = newGame(TUTORIAL_RULES, TUTORIAL_SEED)

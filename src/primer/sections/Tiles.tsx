@@ -123,8 +123,8 @@ export default function Tiles() {
         <h3>Flowers and seasons</h3>
         <p>
           Eight <Term id="bonus">bonus tiles</Term>, one of each. They never live in your hand: draw one, set
-          it aside face up, and take a replacement tile. They add a little to your score at the end. Some
-          variants leave them in the box.
+          it aside face up, and take a replacement tile. One with your seat’s number adds to your score if you win.
+          Some variants leave them in the box.
         </p>
 
         <h3>Name that tile</h3>

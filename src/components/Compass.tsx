@@ -18,7 +18,7 @@ export default function Compass({ state }: { state: GameState }) {
         <div className="compass-round">{WIND_NAME[wind]} round</div>
         <div>
           Hand {hand}
-          {state.rules.rounds === 1 ? '' : ` of ${state.rules.rounds * 4}`}
+          {state.rules.rounds === 1 ? '' : ' of 4'}
         </div>
         <div>{state.wall.length} in the wall</div>
         <div className="compass-dealer">

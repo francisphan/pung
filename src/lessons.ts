@@ -34,7 +34,7 @@ export const LESSONS: readonly Lesson[] = [
       ]
       if (s.players[me].flowers.length > 0)
         out.push(
-          'The flower tiles beside your rack were dealt to you and replaced from the wall. They never join the hand, and each one is worth a faan if you win.',
+          'The flower tiles beside your rack were dealt to you and replaced from the wall. They never join the hand. One numbered 1, for East, is worth a faan if you win; the other numbers belong to the other seats. Winning with no flowers at all is worth a faan too.',
         )
       return out
     },
@@ -50,7 +50,7 @@ export const LESSONS: readonly Lesson[] = [
     body: (s, me) => {
       const shape = shapeOf(s, me)
       const out = [
-        'A few turns in, your hand is starting to take a shape, and the shape is where the faan come from. A hand of one suit with winds or dragons beside it is 3 faan; one suit alone is 7; all pungs is 3; a pung of a dragon, of your seat wind or of the round wind is 1 each. Each faan doubles the payment.',
+        'A few turns in, your hand is starting to take a shape, and the shape is where the faan come from. A hand of one suit with winds or dragons beside it is 3 faan; one suit alone is 7; all pungs is 3; a pung of a dragon, of your seat wind or of the round wind is 1 each. Each faan doubles the payment up to 4 faan, and after that it climbs more slowly.',
       ]
       if (shape.count >= 7) {
         const others = SUITS.filter((x) => x !== shape.suit).map((x) => SUIT_NAME[x])
