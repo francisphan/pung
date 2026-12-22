@@ -4,38 +4,8 @@ import { SEATS, type GameState } from '../engine/game'
 import { isHidden } from '../engine/view'
 import type { ServerMessage } from '../net/protocol'
 import { BOT_DELAY } from '../pace'
-import { LOBBY_GRACE, Room, RoomError, STAND_IN_GRACE, type Clock } from './room'
-
-/** A clock whose time only moves when told, running timers in order. */
-function fakeClock() {
-  let now = 1_000
-  let seq = 0
-  const timers: { at: number; id: number; fn: () => void }[] = []
-  const clock: Clock = {
-    now: () => now,
-    after(ms, fn) {
-      const t = { at: now + ms, id: seq++, fn }
-      timers.push(t)
-      return () => {
-        const i = timers.indexOf(t)
-        if (i !== -1) timers.splice(i, 1)
-      }
-    },
-  }
-  const tick = (ms: number) => {
-    const until = now + ms
-    for (;;) {
-      timers.sort((a, b) => a.at - b.at || a.id - b.id)
-      const t = timers[0]
-      if (!t || t.at > until) break
-      timers.shift()
-      now = t.at
-      t.fn()
-    }
-    now = until
-  }
-  return { clock, tick, pending: () => timers.length }
-}
+import { fakeClock } from '../test/fakeClock'
+import { LOBBY_GRACE, Room, RoomError, STAND_IN_GRACE } from './room'
 
 function table(rules = { minimumFaan: 0, rounds: 1 as const }) {
   const { clock, tick, pending } = fakeClock()
@@ -78,7 +48,7 @@ describe('Room: lobby', () => {
   it('seats the host at East and newcomers at the next open seats', () => {
     const t = table()
     expect(t.info('h').you.seat).toBe(0)
-    expect(t.info('h').host).toBe('h')
+    expect(t.info('h').host).toBe(t.info('h').you.id)
     t.room.join('g1', 'Ann')
     t.room.join('g2', 'Bo')
     expect(t.info('g1').you.seat).toBe(1)
@@ -108,7 +78,7 @@ describe('Room: lobby', () => {
     const t = table()
     for (const [id, name] of [['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D']]) t.room.join(id, name)
     expect(t.info('d').you.seat).toBeNull()
-    expect(t.info('h').waiting).toEqual([{ id: 'd', name: 'D' }])
+    expect(t.info('h').waiting).toEqual([{ id: t.info('d').you.id, name: 'D' }])
     expect(() => t.room.start('h')).toThrow('There is no seat for D')
     t.room.leave('a')
     expect(t.info('h').seats[1]).toEqual({ kind: 'open' })
@@ -130,11 +100,35 @@ describe('Room: lobby', () => {
     expect(t.room.members.has('g1')).toBe(false)
   })
 
+  it('deals without a person who was still waiting for a seat when they went away', () => {
+    const t = table()
+    for (const [id, name] of [['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D']]) t.room.join(id, name)
+    t.room.disconnect('d')
+    t.room.start('h')
+    expect(t.room.status).toBe('playing')
+    expect(t.room.members.has('d')).toBe(false)
+    expect(() => t.room.join('d', 'D')).toThrow('The table is full')
+  })
+
+  it('never tells anyone the id a player reconnects with', () => {
+    const t = table()
+    const ids = ['secret-a', 'secret-b', 'secret-c', 'secret-d']
+    for (const id of ids) t.room.join(id, 'Guest')
+    t.room.leave('secret-d')
+    t.room.start('h')
+    t.room.disconnect('h')
+    expect(JSON.stringify([...t.inbox.values()])).not.toMatch(/secret-|"h"/)
+    const info = t.info('secret-a')
+    expect(new Set(info.seats.map((s) => s.kind === 'human' && s.id)).size).toBe(4)
+    expect(info.seats[1]).toMatchObject({ id: info.you.id })
+    expect(info.controller).toBe(info.you.id)
+  })
+
   it('passes the host on when the host leaves', () => {
     const t = table()
     t.room.join('g1', 'Ann')
     t.room.leave('h')
-    expect(t.info('g1').host).toBe('g1')
+    expect(t.info('g1').host).toBe(t.info('g1').you.id)
     expect(t.info('g1').seats[0]).toEqual({ kind: 'open' })
   })
 })
@@ -236,7 +230,7 @@ describe('Room: play', () => {
     t.room.game = { ...g, phase: 'handEnd', result: { kind: 'draw', deltas: [0, 0, 0, 0] }, claim: null, drawn: null } as GameState
     expect(() => t.room.act('g1', { type: 'nextHand' })).toThrow('Only the host')
     t.room.disconnect('h')
-    expect(t.info('g1').controller).toBe('g1')
+    expect(t.info('g1').controller).toBe(t.info('g1').you.id)
     t.room.act('g1', { type: 'nextHand' })
     expect(t.room.game!.handIndex).toBe(1)
     expect(t.room.game!.phase).toBe('discard')
@@ -297,6 +291,23 @@ describe('Room: snapshot and restore', () => {
     expect(r.info('h').seats[1]).toMatchObject({ kind: 'human', name: 'Ann', connected: false })
     // The host is back, so play resumes: a bot or a stand-in is due.
     expect(pending()).toBe(1)
+    // Everyone is known by the same id as before, so nobody seems to have changed seats.
+    expect(r.info('h').seats.map((s) => s.kind === 'human' && s.id)).toEqual(t.info('h').seats.map((s) => s.kind === 'human' && s.id))
+  })
+
+  it('gives public ids to a table saved before there were any', () => {
+    const t = table()
+    t.room.join('g1', 'Ann')
+    const snap = t.room.snapshot()
+    for (const m of snap.members) delete (m as Partial<typeof m>).publicId
+    const r = Room.restore(snap, fakeClock().clock, () => {}, () => 7)
+    r.join('g1', 'Ann')
+    const info = r.info('g1')
+    expect(info.you.seat).toBe(1)
+    expect(info.you.id).toBeTruthy()
+    expect(info.seats[1]).toMatchObject({ id: info.you.id })
+    expect(info.you.id).not.toBe('g1')
+    expect(info.host).not.toBe(info.you.id)
   })
 
   it('reports every change so a host can save it', () => {

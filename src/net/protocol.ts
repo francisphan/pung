@@ -38,10 +38,11 @@ export type SeatInfo =
 
 export type RoomStatus = 'lobby' | 'playing' | 'ended'
 
+/** What a member is told about the table. The ids here are public ones, not those that `create` and `join` carry. */
 export interface RoomInfo {
   code: string
   status: RoomStatus
-  /** Member id of the host, who sets the rules and deals. */
+  /** Public id of the host, who sets the rules and deals. */
   host: string
   rules: Rules
   seats: SeatInfo[]
